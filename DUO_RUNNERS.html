@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>DUO RUNNERS</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui;background:#8bdcff;touch-action:none;color:white}#game{position:fixed;inset:0}
+.panel{position:absolute;z-index:5;background:#17213beF;border:2px solid #ffffff66;border-radius:18px;padding:14px;box-shadow:0 8px 24px #1235}
+#lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);text-align:center;max-height:95vh;overflow:auto}
+h1{font-size:34px;margin:0;text-shadow:0 3px #5635a4}p{font-size:13px;color:#dceaff;margin:6px 0 12px}
+input,button{width:100%;padding:12px;border:0;border-radius:11px;margin:5px 0;font:inherit}input{text-align:center;color:#18233b}button{background:#ffca45;color:#382400;font-weight:900;box-shadow:0 4px #bd8120}.secondary{background:#6de4c2;box-shadow:0 4px #269d82}.small{font-size:11px;color:#dceaff;line-height:1.4}#status{font-size:13px;min-height:18px}
+#hud{position:absolute;z-index:4;top:10px;left:10px;right:10px;display:none;justify-content:space-between;pointer-events:none}.pill{background:#17213bdc;border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px}
+#controls{position:absolute;z-index:4;bottom:18px;left:18px;right:18px;display:none;justify-content:space-between;align-items:end;pointer-events:none}
+#stick{width:128px;height:128px;border-radius:50%;background:#17213b66;border:3px solid #ffffff99;position:relative;pointer-events:auto;touch-action:none}#nub{width:52px;height:52px;border-radius:50%;background:#fff9;position:absolute;left:35px;top:35px}
+#jump{width:90px;height:90px;border-radius:50%;background:#ffca45;color:#382400;border:4px solid #fff9;font-weight:1000;pointer-events:auto;touch-action:none}
+#result{display:none;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;min-width:260px}
+#help{position:absolute;z-index:3;bottom:7px;left:50%;transform:translateX(-50%);font-size:11px;color:#12385c;white-space:nowrap;text-shadow:0 1px #fff}
+</style></head><body>
+<div id="game"></div>
+<div id="lobby" class="panel"><h1>DUO RUNNERS</h1><p>İki kişilik online parkur yarışı 🏁</p>
+<input id="server" placeholder="Sunucu adresi (Render URL)"><div class="small">Örnek: https://senin-oyunun.onrender.com</div>
+<input id="name" maxlength="16" value="Oyuncu" placeholder="Oyuncu adın"><button id="connect">SUNUCUYA BAĞLAN</button>
+<input id="code" maxlength="6" placeholder="6 HANELİ ODA KODU"><button id="create">ODA OLUŞTUR</button><button id="join" class="secondary">ARKADAŞININ ODASINA KATIL</button>
+<div id="status">Önce sunucu adresini girip bağlan.</div><p class="small">Bu dosya oyunun HTML ekranıdır. Gerçek online bağlantı için ayrıca Node.js + Socket.IO sunucusu gerekir.</p></div>
+<div id="hud"><div class="pill" id="roomLabel">ODA: ------</div><div class="pill" id="playersLabel">Oyuncu bekleniyor…</div></div>
+<div id="controls"><div id="stick"><div id="nub"></div></div><button id="jump">ZIPLA</button></div>
+<div id="result" class="panel"><h2 id="resultTitle">YARIŞ BİTTİ!</h2><p id="resultText"></p><button onclick="location.reload()">YENİ OYUN</button></div><div id="help">WASD / ok tuşları + SPACE • Mobilde joystick + ZIPLA</div>
+<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.8.1/dist/socket.io.min.js"></script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+const $=s=>document.querySelector(s),scene=new THREE.Scene();scene.background=new THREE.Color(0x8bdcff);scene.fog=new THREE.Fog(0x8bdcff,35,130);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,300),renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$("#game").appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6688aa,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,18,12);sun.castShadow=true;scene.add(sun);
+const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
+function block(x,y,z,a,b,c,color){let o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),M(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+block(0,-1.1,100,18,1,230,0x54d88b);
+for(let i=0;i<20;i++){let z=8+i*10;block(i%2?4:-4,-.1,z,3,.45,3,[0xff6fae,0xffd34f,0x48b8ff][i%3]);block(0,-.2,z+4,18,.4,1.2,0x9275ff)}
+for(let i=0;i<12;i++){let o=block(i%2?-3.5:3.5,1,15+i*15,2,2,2,i%2?0xff6fae:0xffd34f);o.userData={base:1,phase:i}}
+for(let i=0;i<8;i++){let o=block(i%2?5:-5,.2,28+i*22,3,.5,5,i%2?0x48b8ff:0x9275ff);o.rotation.z=i%2?.18:-.18}
+block(0,.2,202,18,.5,3,0xffd34f);
+function player(color){let g=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.62,.9,5,12),M(color));body.position.y=.9;body.castShadow=true;g.add(body);for(let x of [-.22,.22]){let e=new THREE.Mesh(new THREE.SphereGeometry(.12,12,12),M(0xffffff));e.position.set(x,1.15,.52);g.add(e)}scene.add(g);return g}
+const me=player(0xff5d91),foe=player(0x5b8cff);foe.visible=false;
+let socket=null,joined=false,room="",id="",finished=false,vy=0,ground=true,last=0;const pos={x:0,y:0,z:0,rot:0},keys={},stick={x:0,y:0,active:false};
+function connect(){let url=$("#server").value.trim().replace(/\\/$/,"");if(!url){$("#status").textContent="Önce Render sunucu adresini gir.";return}if(!/^https?:\\/\\//i.test(url)){ $("#status").textContent="Adres https:// ile başlamalı.";return}if(socket)socket.disconnect();socket=io(url);
+socket.on("connect",()=>$("#status").textContent="Sunucuya bağlandı!");socket.on("connect_error",()=>$("#status").textContent="Bağlanamadı. Sunucu adresini kontrol et.");
+socket.on("room-state",r=>{if(!joined)return;$("#playersLabel").textContent="Oyuncu: "+r.players.length+"/2";let p=r.players.find(v=>v.id!==id);if(p){foe.visible=true;foe.position.set(p.x,p.y,p.z)}});
+socket.on("countdown",()=>$("#playersLabel").textContent="3… 2… 1… BAŞLA!");
+socket.on("opponent-update",p=>{foe.visible=true;foe.position.set(p.x,p.y,p.z);foe.rotation.y=p.rot});
+socket.on("race-finished",r=>{$("#result").style.display="block";$("#resultTitle").textContent=r.winnerId===id?"🏆 KAZANDIN!":"YARIŞ BİTTİ!";$("#resultText").textContent=r.winnerId===id?"Parkuru ilk sen tamamladın!":r.winnerName+" kazandı.";finished=true})}
+function enter(r){if(!r.ok){$("#status").textContent=r.error;return}joined=true;room=r.code;id=r.playerId;$("#lobby").style.display="none";$("#hud").style.display="flex";$("#controls").style.display="flex";$("#roomLabel").textContent="ODA: "+room}
+$("#connect").onclick=connect;$("#create").onclick=()=>socket?.connected?socket.emit("create-room",{name:$("#name").value},enter):$("#status").textContent="Önce sunucuya bağlan.";
+$("#join").onclick=()=>socket?.connected?socket.emit("join-room",{code:$("#code").value,name:$("#name").value},enter):$("#status").textContent="Önce sunucuya bağlan.";
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")e.preventDefault()});addEventListener("keyup",e=>keys[e.code]=false);
+const se=$("#stick"),nub=$("#nub");se.onpointerdown=e=>{stick.active=true;se.setPointerCapture(e.pointerId);move(e)};se.onpointermove=e=>{if(stick.active)move(e)};
+function move(e){let r=se.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),m=43;if(l>m){dx=dx/l*m;dy=dy/l*m}stick.x=dx/m;stick.y=dy/m;nub.style.transform=`translate(${dx}px,${dy}px)`}
+function stop(){stick.active=false;stick.x=stick.y=0;nub.style.transform="translate(0,0)"}se.onpointerup=stop;se.onpointercancel=stop;
+function jump(){if(ground&&joined&&!finished){vy=9.5;ground=false}}$("#jump").onpointerdown=e=>{e.preventDefault();jump()};addEventListener("keydown",e=>{if(e.code==="Space")jump()});
+const clock=new THREE.Clock();function animate(t){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+if(joined&&!finished){let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)-stick.y,l=Math.hypot(x,z);if(l>1){x/=l;z/=l}pos.x=THREE.MathUtils.clamp(pos.x+x*9*dt,-7.8,7.8);pos.z+=z*9*dt;if(l>.08)pos.rot=Math.atan2(x,z);vy-=22*dt;pos.y+=vy*dt;if(pos.y<=0){pos.y=0;vy=0;ground=true}if(pos.y< -5||pos.z< -4){pos.x=pos.y=pos.z=0;vy=0;ground=true}me.position.set(pos.x,pos.y,pos.z);me.rotation.y=pos.rot;
+if(pos.z>=202&&!finished){pos.z=202;finished=true;socket.emit("player-update",{...pos,finished:true})}if(t-last>50&&socket?.connected){socket.emit("player-update",{...pos,finished});last=t}}
+for(let o of scene.children)if(o.userData.phase!==undefined)o.position.y=o.userData.base+Math.sin(t*.002+o.userData.phase)*.7;
+camera.position.lerp(new THREE.Vector3(me.position.x,me.position.y+7,me.position.z-11),.12);camera.lookAt(me.position.x,me.position.y+2,me.position.z);renderer.render(scene,camera)}
+animate(0);addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
